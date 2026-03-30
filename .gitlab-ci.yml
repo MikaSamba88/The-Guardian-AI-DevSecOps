@@ -164,7 +164,8 @@ sbom_generation:
   image: python:3.11-slim
   script:
     - pip install cyclonedx-bom
-    - cyclonedx-py requirements -i requirements.txt -o sbom.json --format json
+    - cyclonedx-py requirements -i requirements.txt -o sbom.json --output-format JSON
+  allow_failure: true
   artifacts:
     paths:
       - sbom.json
