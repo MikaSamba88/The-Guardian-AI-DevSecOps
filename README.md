@@ -1,102 +1,160 @@
 # The Guardian
 
-**AI-powered DevSecOps security triage for regulated enterprises.**
+**AI-powered DevSecOps that doesn't just find security problems — it fixes them.**
 
-Built by **Ship Happens** (Telia) for the GitLab DevSecOps AI Hackathon.
+Built by **Ship Happens** for the GitLab DevSecOps AI Hackathon 2026.
 
 ---
 
-## What It Does
+## The Problem
 
-The Guardian integrates into your GitLab CI/CD pipeline to provide:
+Telia serves millions of customers across the Nordics. As a regulated telecom operator, every security vulnerability carries regulatory weight — GDPR fines up to 4% of global revenue, PTS license reviews, NIS2 reporting obligations. Traditional security scanning finds problems. Developers still have to fix them manually, one by one, often weeks after the code was written.
 
-1. **Automated Security Scanning** — SAST, Secret Detection, Dependency Scanning, and Container Scanning run on every merge request. Results appear in GitLab's native Security Dashboard and MR Security Widget.
-2. **GitLab Duo Custom Flow** — An AI security reviewer agent triggered via `@mention` in MR comments. Reviews diffs, identifies vulnerabilities, and posts structured findings with Telia compliance context. Publishable via AI Catalog for org-wide adoption.
-3. **AI-Powered Pipeline Triage** — Automated analysis of every SAST finding via OpenRouter + Claude, with Telia-specific regulatory context (GDPR Art. 32, PCI-DSS Req. 6.5, PTS DIFS 2022:1, NIS2).
-4. **Inline MR Comments** — Concrete remediation suggestions with before/after code fixes posted directly on the merge request.
-5. **Policy Gate** — Pipeline blocks on Critical and High severity findings, preventing insecure code from merging.
-6. **Compliance Audit Trail** — Structured JSON audit logs for every gate evaluation, mapping findings to regulatory frameworks.
-7. **Security Dashboard** — HTML report with severity breakdown, compliance status, and AI triage results.
+The Guardian closes that gap.
 
-## Architecture
+## What The Guardian Does
 
-```
-MR Push
-  |
-  v
-[Build Docker Image] --> [Container Scanning]
-  |
-  v
-[pytest] --> [SAST + Secret Detection + Dependency Scanning]
-                |
-                v
-          [AI Triage] -- OpenRouter API --> Claude Sonnet 4
-                |                               |
-                |                     Posts MR comments with
-                |                     Telia compliance context
-                v
-          [Policy Gate]
-                |
-                +-- BLOCKED (Critical/High) --> MR cannot merge
-                +-- PASSED --> Proceed
-                |
-                v
-          [HTML Security Report + Audit Trail]
+When a developer pushes code, The Guardian runs a complete security pipeline that does five things:
 
-          + GitLab Duo Custom Flow (on-demand @mention review)
-          + GitLab Native: Vulnerability Report, MR Security Widget
-```
+### 1. Scans Everything
 
-## Pipeline Stages
+Eight types of security scanning run automatically on every merge request:
 
-| Stage | Jobs | Purpose |
-|-------|------|---------|
-| build | build_image | Docker image build + push to GitLab Container Registry |
-| test | unit_tests | pytest endpoint verification |
-| security | semgrep-sast, secret-detection, dependency-scanning, container-scanning | GitLab security scanning templates |
-| triage | ai_security_triage | AI analysis of SAST findings with compliance context |
-| gate | security_gate | Policy enforcement — blocks on Critical/High |
-| report | security_report | HTML dashboard generation |
+- **SAST** (Static Application Security Testing) — finds vulnerabilities in source code
+- **Secret Detection** — catches API keys, passwords, and tokens committed to code
+- **Dependency Scanning** — checks third-party packages for known CVEs
+- **Container Scanning** — analyzes the Docker image for OS-level vulnerabilities
+- **DAST** (Dynamic Application Security Testing) — tests the running application with ZAP
+- **Infrastructure as Code scanning** — checks Dockerfile and CI config for misconfigurations
+- **SBOM generation** — produces a CycloneDX Software Bill of Materials
+- **Custom Semgrep rules** — Telia-specific patterns that flag PII in logs, hardcoded credentials, and SQL injection patterns with compliance references
+
+### 2. Understands What It Finds
+
+Every finding is sent to an AI engine that analyzes it in Telia's regulatory context:
+
+- Which specific GDPR article is violated (e.g., Article 32 — security of processing)
+- Which PCI-DSS requirement is at risk (e.g., Req. 6.5.1 — injection flaws)
+- What the Swedish PTS regulations require (DIFS 2022:1)
+- What NIS2 obligations apply as critical infrastructure
+- What an attacker could actually do — framed in telecom context (customer data, billing systems, network access)
+- A concrete before/after code fix that a developer can copy-paste
+
+This analysis is posted directly as a comment on the merge request, so the developer sees it without leaving GitLab.
+
+### 3. Fixes Vulnerabilities Automatically
+
+This is what no other tool does. When The Guardian finds Critical or High severity vulnerabilities:
+
+1. The AI generates a production-ready code fix for each finding
+2. The fix is committed to a new branch
+3. A merge request is opened with a table showing every fix, the finding it addresses, and the compliance context
+4. The pipeline runs on the fix branch to verify the fixes actually work
+5. A validation comment is posted on the MR explaining what was fixed and what to verify
+
+The developer reviews and merges. What used to take days happens in minutes.
+
+### 4. Blocks Unsafe Code
+
+A security policy gate evaluates every merge request:
+
+- **Critical or High findings** — merge is blocked until they're resolved
+- **Risk score** — each MR gets a weighted score based on finding severity multiplied by compliance impact (SQL injection in a telecom app scores higher than a missing docstring)
+- **Audit trail** — every gate decision is logged as structured JSON with timestamp, pipeline ID, commit SHA, policy version, and full finding details
+
+### 5. Reports to Leadership
+
+The Guardian produces three reporting layers:
+
+- **Security Dashboard** — a live HTML dashboard published to GitLab Pages showing severity distribution, compliance status, AI triage results, auto-remediation details, and security metrics
+- **Executive Summary** — a print-ready compliance report for CISOs with risk score, compliance status per framework, mean-time-to-detect, mean-time-to-fix, auto-fix rate, and a clear recommendation (BLOCK/APPROVE/CONDITIONAL)
+- **GitLab Issues** — findings that can't be auto-fixed are automatically created as GitLab Issues with severity labels so nothing falls through the cracks
 
 ## GitLab Duo Custom Flow
 
-The `flows/security-triage-flow.yml` defines an AI security reviewer agent.
+Beyond the automated pipeline, The Guardian includes an interactive AI security reviewer powered by GitLab Duo.
 
-**How to use:**
-1. Create a merge request with code changes
-2. Comment `@ai-security-triage-ship-happens review this MR for security issues`
-3. The agent reviews diffs, reads source files, and posts a structured security review
+**How it works:**
+1. A developer opens a merge request
+2. Anyone comments `@ai-security-triage-gitlab-learn-labs review this MR`
+3. The Duo agent reads the MR diffs, fetches full source files, and analyzes every change for security issues
+4. A structured security review is posted as an MR comment with severity classifications, compliance references, and code fixes
 
-**Scalability:** Publish the flow to GitLab's AI Catalog. Any team at Telia can enable it with one click. Customize behavior per team via `AGENTS.md` — no code changes needed.
+**Why it matters:** This is on-demand security review. A developer doesn't need to wait for a security team member to be available. The agent is always available, always consistent, and always evaluates against the same compliance frameworks.
 
-## AGENTS.md — Configurable Compliance Context
+**Scalability:** The flow is publishable to GitLab's AI Catalog. Any team at Telia can enable it with one click. Each team customizes their compliance context via `AGENTS.md` — a payments team references PCI-DSS, a data team references GDPR, a network team references NIS2. The AI adapts without code changes.
 
-The `AGENTS.md` file provides the Duo agent with Telia-specific compliance context. Each team can customize their `AGENTS.md` to match their regulatory requirements without modifying the flow definition. This means the security review agent adapts to different business contexts across the organization.
+## How It All Fits Together
 
-## Demo Application
+```
+Developer pushes code
+        |
+        v
+  [Build Docker Image]
+        |
+        v
+  [8 Security Scanners run in parallel]
+  SAST | Secrets | Dependencies | Container | DAST | IaC | SBOM | Custom Rules
+        |
+        v
+  [AI Triage]
+  Analyzes each finding with Telia compliance context
+  Posts MR comments with regulatory risk + code fixes
+        |
+        v
+  [Security Gate + Risk Score]
+  Blocks on Critical/High | Calculates compliance-weighted risk
+        |
+        v
+  [Auto-Remediation]
+  AI generates fixes | Commits to branch | Opens MR
+        |
+        v
+  [Reporting]
+  HTML Dashboard (GitLab Pages) | Executive Summary (PDF) | GitLab Issues
+        |
+        v
+  [Duo Custom Flow]
+  On-demand security review via @mention in any MR
+```
 
-The `app/` directory contains a deliberately vulnerable Flask application ("Telia Internal Customer Portal") with 12 planted security vulnerabilities covering OWASP Top 10 categories. This demonstrates how The Guardian detects, triages, and blocks insecure code.
+## Pipeline at a Glance
 
-## CI/CD Variables
-
-| Variable | Purpose | Type |
-|----------|---------|------|
-| OPENROUTER_API_KEY | AI triage API access | Masked, Protected |
-| GITLAB_API_TOKEN | MR comment posting (if CI_JOB_TOKEN insufficient) | Masked, Protected |
-
-All other variables (CI_PROJECT_ID, CI_MERGE_REQUEST_IID, etc.) are set automatically by GitLab.
+| Stage | Jobs | What happens |
+|-------|------|-------------|
+| build | build_image | Multi-stage Docker build with healthcheck, pushed to registry |
+| test | unit_tests, semgrep-sast, secret_detection, dependency-scanning, container_scanning, dast, kics-iac-sast, sbom_generation | 11 tests + 8 security scans + SBOM |
+| triage | ai_security_triage | AI analyzes findings, posts MR comments |
+| gate | security_gate, risk_assessment | Policy enforcement + compliance-weighted risk score |
+| remediate | auto_remediation, create_issues | AI fixes code + opens MR, unfixable findings become Issues |
+| report | security_report, executive_summary | HTML dashboard + CISO compliance report |
+| pages | pages | Publishes dashboard to GitLab Pages |
 
 ## Scaling Across the Organization
 
-The Guardian is designed for multi-repo deployment:
+The Guardian is designed for multi-repo deployment across an enterprise:
 
-1. **CI/CD Components** — The pipeline configuration can be packaged as a GitLab CI/CD component. Any team includes it with one line: `include: component: the-guardian@1.0.0`
-2. **AGENTS.md per repo** — Each team customizes their compliance context without changing pipeline code. A payments team references PCI-DSS. A data team references GDPR. The AI adapts.
-3. **Duo Flow via AI Catalog** — The security triage flow is publishable to GitLab's AI Catalog. Enable it org-wide with one click per group.
+1. **CI/CD Components** — Package the pipeline as a GitLab CI/CD component. Any team includes it with one line: `include: component: the-guardian@1.0.0`
+2. **AGENTS.md per repo** — Each team customizes their compliance context without changing pipeline code. The AI adapts to the team's regulatory environment.
+3. **Duo Flow via AI Catalog** — Publish once, enable org-wide with one click per group.
 4. **Centralized metrics** — Security dashboards aggregate across repos via GitLab Pages, giving CISOs visibility without manual reporting.
 
 One configuration. Every team gets the same governance baseline. Security scales without scaling headcount.
 
+## Demo Application
+
+The `app/` directory contains a deliberately vulnerable Flask application — the "Telia Internal Customer Portal." It includes 17 planted security vulnerabilities covering SQL injection, XSS, command injection, insecure deserialization, hardcoded secrets, path traversal, mass assignment, JSONP injection, and more. Each vulnerability is clearly commented with its CWE number.
+
+This isn't the product. It's the test case that demonstrates what The Guardian catches, analyzes, and fixes.
+
 ## Team
 
-**Ship Happens** — Telia | GitLab DevSecOps AI Hackathon 2026
+**Ship Happens** — Chas Academy x Telia
+
+| Name | Role |
+|------|------|
+| Said Ebadi | Lead Engineer, DevOps Engineering — Chas Academy |
+| Mika | DevOps Engineer — Chas Academy |
+| Angelica | DevOps Engineer — Chas Academy |
+| Viktor F | DevOps Engineer — Chas Academy |
+| Michael Huang | Enterprise Advisor, Telia Sweden |
