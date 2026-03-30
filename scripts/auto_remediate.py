@@ -220,20 +220,37 @@ def generate_fix(finding, source_code):
 
     response_text = data["choices"][0]["message"]["content"].strip()
 
-    if response_text.startswith("```"):
-        response_text = re.sub(r"^```(?:json)?\s*\n?", "", response_text)
-        response_text = re.sub(r"\n?```\s*$", "", response_text)
+    response_text = re.sub(r"^```(?:json)?\s*\n?", "", response_text)
+    response_text = re.sub(r"\n?```\s*$", "", response_text)
 
-    try:
-        fix = json.loads(response_text)
-        if "original" in fix and "fixed" in fix:
-            return fix
-        print(f"[REMEDIATE] LLM response missing required fields")
-        return None
-    except json.JSONDecodeError as err:
-        print(f"[REMEDIATE] Failed to parse LLM response as JSON: {err}")
-        print(f"[REMEDIATE] Response was: {response_text[:200]}")
-        return None
+    for extract_attempt in range(3):
+        try:
+            if extract_attempt == 0:
+                fix = json.loads(response_text)
+            elif extract_attempt == 1:
+                start = response_text.find("{")
+                end = response_text.rfind("}") + 1
+                if start >= 0 and end > start:
+                    fix = json.loads(response_text[start:end])
+                else:
+                    continue
+            else:
+                match = re.search(r"\{[\s\S]*\}", response_text)
+                if match:
+                    fix = json.loads(match.group())
+                else:
+                    continue
+
+            if "original" in fix and "fixed" in fix:
+                return fix
+            print("[REMEDIATE] LLM response missing required fields")
+            return None
+        except json.JSONDecodeError:
+            continue
+
+    print(f"[REMEDIATE] Could not extract JSON from LLM response")
+    print(f"[REMEDIATE] Response preview: {response_text[:200]}")
+    return None
 
 
 def apply_fix(source_code, fix):

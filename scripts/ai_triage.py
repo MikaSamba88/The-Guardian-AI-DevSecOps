@@ -96,7 +96,7 @@ def get_file_content(file_path):
     """Fetch file content from GitLab API or local filesystem."""
     if os.path.exists(file_path):
         with open(file_path, "r", encoding="utf-8") as fh:
-            return fh.text if hasattr(fh, "text") else fh.read()
+            return fh.read()
 
     if not PROJECT_ID or not GITLAB_TOKEN:
         return None

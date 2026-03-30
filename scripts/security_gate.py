@@ -140,9 +140,13 @@ def main():
     report_files = find_sast_reports()
 
     if not report_files:
-        print("[GATE] No SAST report found (gl-sast-report.json).")
-        print("[GATE] Passing gate — no data to evaluate.")
-        generate_audit_log({s: [] for s in SEVERITY_ORDER}, "PASSED_NO_DATA")
+        print("[GATE] WARNING: No SAST report found (gl-sast-report.json).")
+        print("[GATE] This may indicate a scanner failure or misconfigured pipeline.")
+        generate_audit_log({s: [] for s in SEVERITY_ORDER}, "WARN_NO_DATA")
+        strict = os.getenv("GUARDIAN_STRICT_MODE", "false").lower() == "true"
+        if strict:
+            print("[GATE] STRICT MODE: Failing gate due to missing scan data.")
+            sys.exit(1)
         sys.exit(0)
 
     all_findings = {s: [] for s in SEVERITY_ORDER}
