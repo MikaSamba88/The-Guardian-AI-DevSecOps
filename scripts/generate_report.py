@@ -37,7 +37,7 @@ def severity_color(severity):
     return colors.get(severity, "#8e8e93")
 
 
-def generate_html(audit_data, triage_data):
+def generate_html(audit_data, triage_data, remediation_data=None):
     """Generate the complete HTML security report."""
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
@@ -62,6 +62,14 @@ def generate_html(audit_data, triage_data):
     if triage_data:
         triage_count = triage_data.get("findings_analyzed", 0)
         triage_results = triage_data.get("results", [])
+
+    remediation_count = 0
+    remediation_fixes = []
+    remediation_mr_url = ""
+    if remediation_data:
+        remediation_count = remediation_data.get("fixes_applied", 0)
+        remediation_fixes = remediation_data.get("fixes", [])
+        remediation_mr_url = remediation_data.get("mr_url", "")
 
     severity_bars = ""
     for sev in ["Critical", "High", "Medium", "Low", "Info", "Unknown"]:
@@ -128,6 +136,20 @@ def generate_html(audit_data, triage_data):
                 <span class="compliance-framework">{framework}</span>
                 <span class="{status_class}">{status_text}</span>
             </div>"""
+
+    remediation_html = ""
+    if remediation_fixes:
+        mr_link = f' | <a href="{remediation_mr_url}" style="color: #34c759;">View MR</a>' if remediation_mr_url else ""
+        remediation_html += f'<p style="color: #34c759; font-weight: 600; margin-bottom: 16px;">{remediation_count} fix(es) generated and committed{mr_link}</p>'
+        remediation_html += '<div style="overflow-x: auto;"><table style="width: 100%; border-collapse: collapse; font-size: 13px;">'
+        remediation_html += '<tr style="border-bottom: 1px solid #1e1e36; color: #888;"><th style="text-align: left; padding: 8px;">Severity</th><th style="text-align: left; padding: 8px;">Finding</th><th style="text-align: left; padding: 8px;">File</th><th style="text-align: left; padding: 8px;">Fix</th></tr>'
+        for fix in remediation_fixes:
+            sev_col = severity_color(fix.get("severity", "Unknown"))
+            explanation = fix.get("explanation", "").replace("<", "&lt;").replace(">", "&gt;")
+            remediation_html += f'<tr style="border-bottom: 1px solid #1e1e36;"><td style="padding: 8px;"><span style="color: {sev_col}; font-weight: 600;">{fix.get("severity", "?")}</span></td><td style="padding: 8px;">{fix.get("name", "N/A")}</td><td style="padding: 8px;"><code>{fix.get("file", "N/A")}</code></td><td style="padding: 8px;">{explanation}</td></tr>'
+        remediation_html += '</table></div>'
+    else:
+        remediation_html = '<p class="no-data">No auto-remediation data available.</p>'
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -347,6 +369,10 @@ def generate_html(audit_data, triage_data):
                 <div class="value">{triage_count}</div>
                 <div class="label">AI Triaged</div>
             </div>
+            <div class="metric">
+                <div class="value" style="color: #34c759;">{remediation_count}</div>
+                <div class="label">Auto-Fixed</div>
+            </div>
         </div>
 
         <div class="section">
@@ -369,6 +395,11 @@ def generate_html(audit_data, triage_data):
             {triage_html}
         </div>
 
+        <div class="section">
+            <h2 class="section-title">Auto-Remediation</h2>
+            {remediation_html}
+        </div>
+
         <div class="meta-footer">
             <span>Pipeline: <a href="{PIPELINE_URL}" style="color: #990ae3;">{PIPELINE_ID}</a></span>
             <span>Commit: <code>{COMMIT_SHA}</code></span>
@@ -388,11 +419,12 @@ def main():
     """Generate the HTML security report."""
     audit_data = load_json_file("audit-log.json")
     triage_data = load_json_file("ai-triage-report.json")
+    remediation_data = load_json_file("remediation-report.json")
 
     if not audit_data and not triage_data:
         print("[REPORT] No audit or triage data found. Generating empty report.")
 
-    html = generate_html(audit_data, triage_data)
+    html = generate_html(audit_data, triage_data, remediation_data)
 
     with open("security-report.html", "w", encoding="utf-8") as fh:
         fh.write(html)

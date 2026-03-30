@@ -6,6 +6,7 @@ stages:
   - gate
   - remediate
   - report
+  - pages
 
 include:
   - template: Security/SAST.gitlab-ci.yml
@@ -155,3 +156,36 @@ security_report:
     - job: auto_remediation
       artifacts: true
       optional: true
+
+# ---------- SBOM ----------
+
+sbom_generation:
+  stage: test
+  image: python:3.11-slim
+  script:
+    - pip install cyclonedx-bom
+    - cyclonedx-py requirements -i requirements.txt -o sbom.json --format json
+  artifacts:
+    paths:
+      - sbom.json
+    reports:
+      cyclonedx: sbom.json
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# ---------- PAGES ----------
+
+pages:
+  stage: pages
+  script:
+    - mkdir -p public
+    - cp security-report.html public/index.html
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  needs:
+    - job: security_report
+      artifacts: true
