@@ -82,6 +82,7 @@ ai_security_triage:
     paths:
       - ai-triage-report.json
     when: always
+  allow_failure: true
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   needs:

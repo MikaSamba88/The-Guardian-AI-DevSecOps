@@ -140,7 +140,7 @@ def ai_triage_finding(finding, file_content):
         "Authorization": f"Bearer {OPENROUTER_API_KEY}",
         "Content-Type": "application/json",
         "HTTP-Referer": "https://gitlab.com/the-guardian",
-        "X-Title": "The Guardian — DevSecOps AI Triage",
+        "X-Title": "The Guardian - DevSecOps AI Triage",
     }
 
     payload = {
