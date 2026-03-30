@@ -103,6 +103,32 @@ def load_sast_report():
         return json.load(fh)
 
 
+def load_dast_report():
+    """Load the GitLab DAST report and normalize to SAST format."""
+    report_path = "gl-dast-report.json"
+    if not os.path.exists(report_path):
+        return []
+    with open(report_path, "r", encoding="utf-8") as fh:
+        report = json.load(fh)
+
+    normalized = []
+    for vuln in report.get("vulnerabilities", []):
+        location = vuln.get("location", {})
+        normalized.append({
+            "name": vuln.get("name", "DAST Finding"),
+            "severity": vuln.get("severity", "Medium"),
+            "description": vuln.get("description", ""),
+            "location": {
+                "file": location.get("param", location.get("path", "app/app.py")),
+                "start_line": 1,
+            },
+            "identifiers": vuln.get("identifiers", []),
+            "source": "dast",
+        })
+    print(f"[REMEDIATE] Loaded {len(normalized)} DAST finding(s)")
+    return normalized
+
+
 def get_file_from_repo(file_path, ref=None):
     """Fetch raw file content from GitLab API."""
     if ref is None:
@@ -324,6 +350,11 @@ def main():
         sys.exit(0)
 
     vulns = report.get("vulnerabilities", [])
+
+    dast_vulns = load_dast_report()
+    if dast_vulns:
+        vulns.extend(dast_vulns)
+
     priority_vulns = [v for v in vulns if v.get("severity") in ("Critical", "High")]
     if not priority_vulns:
         print("[REMEDIATE] No Critical or High findings to fix.")

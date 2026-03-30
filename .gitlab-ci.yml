@@ -166,6 +166,9 @@ auto_remediation:
     - job: semgrep-sast
       artifacts: true
       optional: true
+    - job: dast
+      artifacts: true
+      optional: true
 
 # ---------- ISSUES ----------
 
@@ -217,6 +220,7 @@ executive_summary:
   artifacts:
     paths:
       - executive-summary.json
+      - executive-summary.html
     when: always
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
