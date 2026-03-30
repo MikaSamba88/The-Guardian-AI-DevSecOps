@@ -4,6 +4,7 @@ stages:
   - security
   - triage
   - gate
+  - remediate
   - report
 
 include:
@@ -110,6 +111,26 @@ security_gate:
       artifacts: true
       optional: true
 
+# ---------- REMEDIATE ----------
+
+auto_remediation:
+  stage: remediate
+  image: python:3.11-slim
+  script:
+    - python scripts/auto_remediate.py
+  artifacts:
+    paths:
+      - remediation-report.json
+    when: always
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  needs:
+    - job: semgrep-sast
+      artifacts: true
+      optional: true
+
 # ---------- REPORT ----------
 
 security_report:
@@ -129,5 +150,8 @@ security_report:
       artifacts: true
       optional: true
     - job: ai_security_triage
+      artifacts: true
+      optional: true
+    - job: auto_remediation
       artifacts: true
       optional: true
