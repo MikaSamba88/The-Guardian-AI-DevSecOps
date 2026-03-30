@@ -1,0 +1,18 @@
+blinker==1.9.0
+    # via flask
+click==8.3.1
+    # via flask
+flask==3.0.0
+    # via -r app/requirements.txt
+itsdangerous==2.2.0
+    # via flask
+jinja2==3.1.6
+    # via flask
+markupsafe==3.0.3
+    # via
+    #   jinja2
+    #   werkzeug
+pyyaml==6.0.1
+    # via -r app/requirements.txt
+werkzeug==3.1.7
+    # via flask
