@@ -1,0 +1,3 @@
+setup_script:
+  - pip install -r app/requirements.txt
+  - echo "The Guardian — dependencies installed"
