@@ -4,6 +4,7 @@ Telia Internal Customer Portal — Demo Application.
 DELIBERATELY VULNERABLE for DevSecOps hackathon demonstration.
 Each vulnerability is clearly marked for SAST scanner validation.
 """
+import json
 import sqlite3
 import os
 import pickle
@@ -267,6 +268,55 @@ def customer_export():
             f.write(f"{row['id']},{row['name']},{row['email']},{row['phone']},{row['subscription']}\n")
 
     return f"Exported {len(rows)} customers to {export_path}"
+
+
+@app.route("/api/customers/bulk", methods=["POST"])
+def bulk_customer_update():
+    """
+    Bulk customer update API endpoint.
+
+    VULNERABILITY 15: Mass assignment via unsanitized dict merge (CWE-915)
+    User-controlled JSON is merged directly into database update without
+    filtering allowed fields, enabling privilege escalation.
+    VULNERABILITY 16: Logging sensitive data (CWE-532)
+    Full request payload including PII is written to application log.
+    """
+    import logging
+    data = request.get_json(force=True)
+    logging.info(f"Bulk update request: {data}")
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    for customer in data.get("customers", []):
+        fields = ", ".join(f"{k} = '{v}'" for k, v in customer.items() if k != "id")
+        cursor.execute(f"UPDATE customers SET {fields} WHERE id = {customer.get('id', 0)}")
+    conn.commit()
+    conn.close()
+    return jsonify({"status": "updated", "count": len(data.get("customers", []))})
+
+
+@app.route("/api/customers/search", methods=["GET"])
+def api_customer_search():
+    """
+    Customer search API with JSONP support.
+
+    VULNERABILITY 17: JSONP callback injection (CWE-79)
+    User-controlled callback parameter is reflected without sanitization,
+    enabling cross-site scripting via JSONP.
+    """
+    query = request.args.get("q", "")
+    callback = request.args.get("callback", "")
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(f"SELECT * FROM customers WHERE name LIKE '%{query}%'")
+    results = [dict(row) for row in cursor.fetchall()]
+    conn.close()
+
+    json_data = json.dumps(results)
+    if callback:
+        return f"{callback}({json_data})", 200, {"Content-Type": "application/javascript"}
+    return jsonify(results)
 
 
 # Initialize database on startup
