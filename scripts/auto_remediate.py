@@ -180,6 +180,16 @@ def create_merge_request(branch_name, title, description):
     return None
 
 
+def check_existing_remediation_mrs():
+    """Check if there are already open auto-remediation MRs."""
+    url = f"{GITLAB_API}/projects/{PROJECT_ID}/merge_requests?state=opened&labels=auto-remediation&per_page=5"
+    headers = {"PRIVATE-TOKEN": GITLAB_TOKEN}
+    data, status = http_request(url, headers)
+    if status == 200 and data:
+        return data
+    return []
+
+
 def generate_fix(finding, source_code):
     """Ask the LLM to generate a fix for a vulnerability."""
     location = finding.get("location", {})
@@ -294,6 +304,14 @@ def main():
         sys.exit(0)
 
     priority_vulns = priority_vulns[:5]
+
+    existing_mrs = check_existing_remediation_mrs()
+    if existing_mrs:
+        print(f"[REMEDIATE] Found {len(existing_mrs)} open remediation MR(s). Skipping to avoid duplicates.")
+        for mr in existing_mrs:
+            print(f"[REMEDIATE]   MR !{mr['iid']}: {mr['title']} ({mr['web_url']})")
+        sys.exit(0)
+
     print(f"[REMEDIATE] Processing {len(priority_vulns)} finding(s) for auto-fix...")
 
     files_cache = {}
