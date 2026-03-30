@@ -13,9 +13,15 @@ include:
   - template: Security/Secret-Detection.gitlab-ci.yml
   - template: Jobs/Dependency-Scanning.v2.gitlab-ci.yml
   - template: Security/Container-Scanning.gitlab-ci.yml
+  - template: Security/DAST.gitlab-ci.yml
+  - template: Security/SAST-IaC.gitlab-ci.yml
+  - template: Security/License-Scanning.gitlab-ci.yml
 
 variables:
   SAST_EXCLUDED_PATHS: "tests, docs, scripts"
+  SAST_RULES_DIR: ".semgrep"
+  DAST_WEBSITE: http://app:5000
+  DAST_FULL_SCAN_ENABLED: "false"
   CS_IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
   DOCKER_HOST: tcp://docker:2376
   DOCKER_TLS_CERTDIR: "/certs"
@@ -43,6 +49,35 @@ container_scanning:
   needs:
     - job: build_image
       artifacts: false
+
+dast:
+  stage: test
+  services:
+    - name: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+      alias: app
+  variables:
+    DAST_WEBSITE: http://app:5000
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  needs:
+    - job: build_image
+      artifacts: false
+  allow_failure: true
+
+kics-iac-sast:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  allow_failure: true
+
+license_scanning:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  allow_failure: true
 
 # ---------- BUILD ----------
 
@@ -129,6 +164,74 @@ auto_remediation:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   needs:
     - job: semgrep-sast
+      artifacts: true
+      optional: true
+
+# ---------- ISSUES ----------
+
+create_issues:
+  stage: remediate
+  image: python:3.11-slim
+  script:
+    - python scripts/create_issues.py
+  allow_failure: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  needs:
+    - job: semgrep-sast
+      artifacts: true
+      optional: true
+    - job: auto_remediation
+      artifacts: true
+      optional: true
+
+# ---------- RISK SCORE ----------
+
+risk_assessment:
+  stage: gate
+  image: python:3.11-slim
+  script:
+    - python scripts/risk_score.py
+  artifacts:
+    paths:
+      - risk-score.json
+    when: always
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  needs:
+    - job: semgrep-sast
+      artifacts: true
+      optional: true
+    - job: auto_remediation
+      artifacts: true
+      optional: true
+
+# ---------- EXECUTIVE SUMMARY ----------
+
+executive_summary:
+  stage: report
+  image: python:3.11-slim
+  script:
+    - python scripts/executive_summary.py
+  artifacts:
+    paths:
+      - executive-summary.json
+    when: always
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  needs:
+    - job: security_gate
+      artifacts: true
+      optional: true
+    - job: ai_security_triage
+      artifacts: true
+      optional: true
+    - job: auto_remediation
+      artifacts: true
+      optional: true
+    - job: risk_assessment
       artifacts: true
       optional: true
 

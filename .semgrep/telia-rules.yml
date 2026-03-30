@@ -1,0 +1,80 @@
+rules:
+  - id: telia-pii-in-logs
+    pattern: |
+      logging.$METHOD(... + $VAR + ...)
+    message: >
+      PII data may be logged. Telia GDPR Article 32 requires that personal data
+      is not written to application logs without anonymization. Review this log
+      statement for customer names, emails, phone numbers, or subscription data.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-532: Insertion of Sensitive Information into Log File"
+      compliance: "GDPR Article 32, PTS DIFS 2022:1"
+      category: security
+
+  - id: telia-pii-in-fstring-logs
+    patterns:
+      - pattern: logging.$METHOD(f"...$VAR...")
+    message: >
+      F-string in log statement may expose PII. Under GDPR Article 32, Telia
+      must ensure personal data is not inadvertently logged. Use structured
+      logging with field filtering instead.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-532: Insertion of Sensitive Information into Log File"
+      compliance: "GDPR Article 32"
+      category: security
+
+  - id: telia-hardcoded-telecom-credentials
+    patterns:
+      - pattern: $VAR = "..."
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: (?i)(api_token|api_key|secret_key|database_password|jwt_secret|stripe_secret|db_pass|auth_token)
+    message: >
+      Hardcoded credential detected. PCI-DSS Requirement 6.5.3 prohibits
+      storing sensitive authentication data in source code. Use environment
+      variables or a secrets manager.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-798: Use of Hard-coded Credentials"
+      compliance: "PCI-DSS Req. 6.5.3, GDPR Article 32"
+      category: security
+
+  - id: telia-sql-string-concat
+    patterns:
+      - pattern: cursor.execute(f"...")
+      - pattern: cursor.execute("..." + ...)
+      - pattern: cursor.execute("...%s..." % ...)
+    message: >
+      SQL query built with string formatting. This enables SQL injection
+      (CWE-89). Use parameterized queries with placeholders. PCI-DSS
+      Requirement 6.5.1 mandates input validation for all data access.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-89: SQL Injection"
+      compliance: "PCI-DSS Req. 6.5.1, GDPR Article 32"
+      category: security
+
+  - id: telia-customer-data-exposure
+    patterns:
+      - pattern: |
+          return jsonify({..., "password": ..., ...})
+      - pattern: |
+          return jsonify({..., "database_password": ..., ...})
+      - pattern: |
+          return jsonify({..., "jwt_secret": ..., ...})
+    message: >
+      Sensitive data exposed via API response. NIS2 Article 21 requires
+      protection of critical infrastructure data. Remove secrets from
+      API responses and implement proper access controls.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-200: Exposure of Sensitive Information"
+      compliance: "NIS2 Article 21, GDPR Article 32"
+      category: security

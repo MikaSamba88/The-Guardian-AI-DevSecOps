@@ -1,0 +1,7 @@
+# Security-critical files require review from security team
+.gitlab-ci.yml @ForzaInter
+scripts/ @ForzaInter
+Dockerfile @ForzaInter
+AGENTS.md @ForzaInter
+flows/ @ForzaInter
+.semgrep/ @ForzaInter
