@@ -180,6 +180,32 @@ def create_merge_request(branch_name, title, description):
     return None
 
 
+def post_validation_comment(mr_iid, fixes):
+    """Post a fix-validation summary comment on the remediation MR."""
+    if not mr_iid:
+        return
+    fix_list = "\n".join(
+        f"- [{f['severity']}] {f['name']} in `{f['file']}:{f['line']}`"
+        for f in fixes
+    )
+    body = (
+        "## Fix Validation — The Guardian\n\n"
+        "This MR was auto-generated. The pipeline running on this branch will "
+        "re-scan the code to verify the fixes are effective.\n\n"
+        f"**{len(fixes)} fix(es) applied:**\n{fix_list}\n\n"
+        "**Validation criteria:**\n"
+        "- SAST re-scan should show fewer Critical/High findings\n"
+        "- All existing tests must still pass\n"
+        "- Security gate result compared to source branch\n\n"
+        "> If the pipeline passes with reduced findings, these fixes are verified. "
+        "A human reviewer should still approve before merge."
+    )
+    url = f"{GITLAB_API}/projects/{PROJECT_ID}/merge_requests/{mr_iid}/notes"
+    headers = {"PRIVATE-TOKEN": GITLAB_TOKEN, "Content-Type": "application/json"}
+    http_request(url, headers, data={"body": body}, method="POST")
+    print(f"[REMEDIATE] Validation comment posted on MR !{mr_iid}")
+
+
 def check_existing_remediation_mrs():
     """Check if there are already open auto-remediation MRs."""
     url = f"{GITLAB_API}/projects/{PROJECT_ID}/merge_requests?state=opened&labels=auto-remediation&per_page=5"
@@ -419,6 +445,7 @@ def main():
     print(f"\n[REMEDIATE] Done. {len(fix_explanations)} fix(es) committed to {REMEDIATION_BRANCH}")
     if mr_data:
         print(f"[REMEDIATE] MR: {mr_data.get('web_url', 'N/A')}")
+        post_validation_comment(mr_data.get("iid"), fix_explanations)
 
 
 if __name__ == "__main__":

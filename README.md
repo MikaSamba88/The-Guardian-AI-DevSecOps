@@ -86,6 +86,17 @@ The `app/` directory contains a deliberately vulnerable Flask application ("Teli
 
 All other variables (CI_PROJECT_ID, CI_MERGE_REQUEST_IID, etc.) are set automatically by GitLab.
 
+## Scaling Across the Organization
+
+The Guardian is designed for multi-repo deployment:
+
+1. **CI/CD Components** — The pipeline configuration can be packaged as a GitLab CI/CD component. Any team includes it with one line: `include: component: the-guardian@1.0.0`
+2. **AGENTS.md per repo** — Each team customizes their compliance context without changing pipeline code. A payments team references PCI-DSS. A data team references GDPR. The AI adapts.
+3. **Duo Flow via AI Catalog** — The security triage flow is publishable to GitLab's AI Catalog. Enable it org-wide with one click per group.
+4. **Centralized metrics** — Security dashboards aggregate across repos via GitLab Pages, giving CISOs visibility without manual reporting.
+
+One configuration. Every team gets the same governance baseline. Security scales without scaling headcount.
+
 ## Team
 
 **Ship Happens** — Telia | GitLab DevSecOps AI Hackathon 2026
