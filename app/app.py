@@ -241,6 +241,34 @@ def data_import():
     return jsonify({"imported": str(obj), "status": "success"})
 
 
+@app.route("/customers/export")
+def customer_export():
+    """
+    Customer data export endpoint.
+
+    VULNERABILITY 13: Path traversal via user input (CWE-22)
+    User-controlled filename parameter is concatenated into a file path
+    without sanitization, allowing directory traversal.
+    VULNERABILITY 14: Sensitive data written to predictable location (CWE-532)
+    """
+    export_format = request.args.get("format", "csv")
+    filename = request.args.get("filename", "customers")
+    export_path = f"/tmp/exports/{filename}.{export_format}"
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM customers")
+    rows = cursor.fetchall()
+    conn.close()
+
+    # Write customer PII to an unprotected temp file
+    with open(export_path, "w") as f:
+        for row in rows:
+            f.write(f"{row['id']},{row['name']},{row['email']},{row['phone']},{row['subscription']}\n")
+
+    return f"Exported {len(rows)} customers to {export_path}"
+
+
 # Initialize database on startup
 init_db()
 
