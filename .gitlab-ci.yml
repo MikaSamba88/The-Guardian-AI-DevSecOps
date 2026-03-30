@@ -93,9 +93,10 @@ unit_tests:
   image: python:3.11-slim
   before_script:
     - pip install -r requirements.txt
-    - pip install pytest
+    - pip install pytest pytest-cov
   script:
-    - pytest tests/ -v --tb=short
+    - pytest tests/ -v --tb=short --cov=app --cov-report=term-missing --cov-fail-under=60
+  coverage: '/^TOTAL.+?(\d+%)$/'
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
