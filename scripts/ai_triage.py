@@ -71,16 +71,25 @@ def http_request(url, headers, data=None, method="GET"):
 
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
 
-    try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            return json.loads(resp.read().decode("utf-8")), resp.status
-    except urllib.error.HTTPError as err:
-        body = err.read().decode("utf-8", errors="replace")
-        print(f"[HTTP] Error {err.code}: {body[:300]}")
-        return None, err.code
-    except urllib.error.URLError as err:
-        print(f"[HTTP] Connection error: {err.reason}")
-        return None, 0
+    max_retries = 2
+    for attempt in range(max_retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                return json.loads(resp.read().decode("utf-8")), resp.status
+        except urllib.error.HTTPError as err:
+            body = err.read().decode("utf-8", errors="replace")
+            print(f"[HTTP] Error {err.code}: {body[:300]}")
+            return None, err.code
+        except (urllib.error.URLError, TimeoutError, OSError) as err:
+            reason = getattr(err, "reason", str(err))
+            if attempt < max_retries:
+                wait = (attempt + 1) * 5
+                print(f"[HTTP] Attempt {attempt + 1} failed: {reason}. Retrying in {wait}s...")
+                import time
+                time.sleep(wait)
+            else:
+                print(f"[HTTP] All {max_retries + 1} attempts failed: {reason}")
+                return None, 0
 
 
 def get_file_content(file_path):
@@ -234,6 +243,7 @@ def main():
     priority_vulns = [v for v in vulns if v.get("severity") in ("Critical", "High")]
     if not priority_vulns:
         priority_vulns = vulns[:5]
+    priority_vulns = priority_vulns[:5]
 
     print(f"[AI] Triaging {len(priority_vulns)} finding(s)...")
 
