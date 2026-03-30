@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telia Internal Customer Portal</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f1a;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #990ae3 0%, #6b07a0 100%);
+            padding: 24px 40px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #fff;
+        }
+        .header .badge {
+            background: rgba(255,255,255,0.15);
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 24px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 32px;
+        }
+        .card {
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            border-radius: 12px;
+            padding: 24px;
+            transition: border-color 0.2s;
+        }
+        .card:hover { border-color: #990ae3; }
+        .card h3 {
+            color: #990ae3;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+        .card p {
+            color: #888;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+        .card a {
+            color: #990ae3;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .card a:hover { text-decoration: underline; }
+        .status-bar {
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            border-radius: 8px;
+            padding: 16px 24px;
+            display: flex;
+            gap: 32px;
+            flex-wrap: wrap;
+        }
+        .stat { text-align: center; }
+        .stat .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #990ae3;
+        }
+        .stat .label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .warning {
+            background: rgba(255, 59, 48, 0.1);
+            border: 1px solid rgba(255, 59, 48, 0.3);
+            border-radius: 8px;
+            padding: 12px 20px;
+            margin-top: 32px;
+            color: #ff6b6b;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Telia Internal Customer Portal</h1>
+        <span class="badge">INTERNAL USE ONLY</span>
+    </div>
+    <div class="container">
+        <div class="status-bar">
+            <div class="stat">
+                <div class="value">5</div>
+                <div class="label">Active Customers</div>
+            </div>
+            <div class="stat">
+                <div class="value">4</div>
+                <div class="label">Subscriptions</div>
+            </div>
+            <div class="stat">
+                <div class="value">1</div>
+                <div class="label">Suspended</div>
+            </div>
+            <div class="stat">
+                <div class="value">v2.1.0</div>
+                <div class="label">API Version</div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h3>Customer Search</h3>
+                <p>Search the customer database by name. Supports partial matching.</p>
+                <a href="/customers/search?q=Erik">Try search &rarr;</a>
+            </div>
+            <div class="card">
+                <h3>Subscriptions</h3>
+                <p>View active subscription plans and filter by status.</p>
+                <a href="/subscriptions">View plans &rarr;</a>
+            </div>
+            <div class="card">
+                <h3>Invoice Export</h3>
+                <p>Export customer invoices in various formats (CSV, PDF, XML).</p>
+                <a href="/invoices/export?format=csv">Export CSV &rarr;</a>
+            </div>
+            <div class="card">
+                <h3>API Configuration</h3>
+                <p>View current API configuration and service endpoints.</p>
+                <a href="/api/config">View config &rarr;</a>
+            </div>
+            <div class="card">
+                <h3>Portal Login</h3>
+                <p>Authenticate to access restricted customer management tools.</p>
+                <a href="/login">Log in &rarr;</a>
+            </div>
+            <div class="card">
+                <h3>Data Import</h3>
+                <p>Import customer data from external CRM systems.</p>
+                <a href="/api/import">Import data &rarr;</a>
+            </div>
+        </div>
+
+        <div class="warning">
+            This is a demo application with deliberately planted security vulnerabilities
+            for DevSecOps pipeline validation. Do not deploy in production.
+        </div>
+    </div>
+</body>
+</html>
